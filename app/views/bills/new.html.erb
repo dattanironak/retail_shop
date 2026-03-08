@@ -1,0 +1,176 @@
+<section class="card">
+  <h2>Create Bill</h2>
+  <p class="muted">Add multiple items, enter quantity, and review totals before generating the bill.</p>
+
+  <% if @items.any? %>
+    <%= form_with url: bills_path, method: :post, html: { id: "billForm" } do %>
+      <div id="billBuilder" data-items="<%= json_escape(@items.map { |item| { id: item.id, code: item.code, name: item.name, price: item.price.to_f, stock: item.stock } }.to_json) %>">
+        <table>
+          <thead>
+            <tr>
+              <th>Item (Code or Full Name)</th>
+              <th>Price</th>
+              <th>Available Stock</th>
+              <th>Quantity</th>
+              <th>Line Total</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="billLines"></tbody>
+        </table>
+
+        <div class="bill-toolbar">
+          <button type="button" id="addLineBtn" class="secondary-btn">+ Add Item</button>
+        </div>
+
+        <div class="bill-summary">
+          <strong>Bill Total:</strong>
+          <strong id="billTotal">$0.00</strong>
+        </div>
+      </div>
+
+      <button type="submit">Generate Bill</button>
+    <% end %>
+
+    <template id="billLineTemplate">
+      <tr class="bill-line">
+        <td>
+          <input class="item-search" list="itemLookupList" placeholder="Type code or full name" autocomplete="off" required />
+          <input class="item-id-input" type="hidden" name="line_items[][item_id]" />
+        </td>
+        <td class="line-price">$0.00</td>
+        <td class="line-stock">0</td>
+        <td>
+          <input class="line-qty" type="number" name="line_items[][quantity]" min="1" step="1" value="1" required />
+        </td>
+        <td class="line-total">$0.00</td>
+        <td>
+          <button type="button" class="danger-btn remove-line">Remove</button>
+        </td>
+      </tr>
+    </template>
+
+    <datalist id="itemLookupList">
+      <% @items.each do |item| %>
+        <option value="<%= item.code %>"><%= item.name %></option>
+        <option value="<%= item.name %>"><%= item.code %></option>
+      <% end %>
+    </datalist>
+  <% else %>
+    <p class="muted">No items found. Add items first.</p>
+  <% end %>
+</section>
+
+<script>
+  function initBillBuilder() {
+    const builder = document.getElementById("billBuilder");
+    if (!builder) return;
+    if (builder.dataset.initialized === "true") return;
+    builder.dataset.initialized = "true";
+
+    const items = JSON.parse(builder.dataset.items || "[]");
+    const linesEl = document.getElementById("billLines");
+    const template = document.getElementById("billLineTemplate");
+    const addBtn = document.getElementById("addLineBtn");
+    const totalEl = document.getElementById("billTotal");
+    const form = document.getElementById("billForm");
+
+    const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+    function normalize(value) {
+      return String(value || "").trim().toLowerCase();
+    }
+
+    function findItemByInput(value) {
+      const query = normalize(value);
+      if (!query) return null;
+      return items.find(function (item) {
+        return normalize(item.code) === query || normalize(item.name) === query;
+      }) || null;
+    }
+
+    function recalcLine(row) {
+      const itemSearch = row.querySelector(".item-search");
+      const itemIdInput = row.querySelector(".item-id-input");
+      const qtyInput = row.querySelector(".line-qty");
+      const item = findItemByInput(itemSearch.value);
+      const qty = Math.max(0, parseInt(qtyInput.value || "0", 10));
+      const price = item ? Number(item.price) : 0;
+      const lineTotal = price * qty;
+
+      itemIdInput.value = item ? String(item.id) : "";
+
+      row.querySelector(".line-price").textContent = currency.format(price);
+      row.querySelector(".line-stock").textContent = item ? String(item.stock) : "0";
+      row.querySelector(".line-total").textContent = currency.format(lineTotal);
+      row.dataset.total = String(lineTotal);
+    }
+
+    function recalcBillTotal() {
+      const total = Array.from(linesEl.querySelectorAll(".bill-line")).reduce(function (sum, row) {
+        const value = parseFloat(row.dataset.total || "0");
+        return sum + (Number.isNaN(value) ? 0 : value);
+      }, 0);
+      totalEl.textContent = currency.format(total);
+    }
+
+    function recalcAll() {
+      Array.from(linesEl.querySelectorAll(".bill-line")).forEach(recalcLine);
+      recalcBillTotal();
+    }
+
+    function addLine() {
+      const row = template.content.firstElementChild.cloneNode(true);
+      const itemSearch = row.querySelector(".item-search");
+      if (items.length) itemSearch.value = items[0].code;
+
+      row.addEventListener("input", function () {
+        recalcLine(row);
+        recalcBillTotal();
+      });
+      row.querySelector(".remove-line").addEventListener("click", function () {
+        row.remove();
+        recalcBillTotal();
+      });
+
+      linesEl.appendChild(row);
+      recalcLine(row);
+      recalcBillTotal();
+    }
+
+    addBtn.addEventListener("click", addLine);
+
+    form.addEventListener("submit", function (event) {
+      const rows = Array.from(linesEl.querySelectorAll(".bill-line"));
+      const hasPositiveQty = rows.some(function (row) {
+        return parseInt(row.querySelector(".line-qty").value || "0", 10) > 0;
+      });
+      const hasInvalidItem = rows.some(function (row) {
+        const qty = parseInt(row.querySelector(".line-qty").value || "0", 10);
+        const itemId = row.querySelector(".item-id-input").value;
+        return qty > 0 && !itemId;
+      });
+
+      if (!hasPositiveQty) {
+        event.preventDefault();
+        alert("Please add at least one item with quantity.");
+        return;
+      }
+
+      if (hasInvalidItem) {
+        event.preventDefault();
+        alert("Please select valid items by exact code or full name.");
+      }
+    });
+
+    if (!linesEl.querySelector(".bill-line")) {
+      addLine();
+    } else {
+      recalcAll();
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", initBillBuilder);
+  document.addEventListener("turbo:load", initBillBuilder);
+  if (document.readyState !== "loading") initBillBuilder();
+</script>

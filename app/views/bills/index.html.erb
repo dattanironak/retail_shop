@@ -1,0 +1,31 @@
+<section class="card">
+  <h2>Bill History</h2>
+  <p class="muted"><%= link_to "Create new bill", new_bill_path %></p>
+
+  <% if @bills.any? %>
+    <table>
+      <thead>
+        <tr>
+          <th>Bill #</th>
+          <th>Date</th>
+          <th>Items</th>
+          <th>Total</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @bills.each do |bill| %>
+          <tr>
+            <td><%= bill.id %></td>
+            <td><%= bill.created_at.strftime("%d %b %Y, %I:%M %p") %></td>
+            <td><%= bill.bill_items.sum(:quantity) %></td>
+            <td><%= number_to_currency(bill.total_amount) %></td>
+            <td><%= link_to "View", bill_path(bill) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="muted">No bills generated yet.</p>
+  <% end %>
+</section>

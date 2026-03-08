@@ -1,0 +1,28 @@
+<section class="card">
+  <h2>Bill #<%= @bill.id %></h2>
+  <p class="muted">Created: <%= @bill.created_at.strftime("%d %b %Y, %I:%M %p") %></p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>Qty</th>
+        <th>Unit Price</th>
+        <th>Line Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @bill.bill_items.each do |line| %>
+        <tr>
+          <td><%= line.item.name %></td>
+          <td><%= line.quantity %></td>
+          <td><%= number_to_currency(line.unit_price) %></td>
+          <td><%= number_to_currency(line.line_total) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+
+  <h3>Total: <%= number_to_currency(@bill.total_amount) %></h3>
+  <p class="muted"><%= link_to "Create another bill", new_bill_path %> | <%= link_to "Bill history", bills_path %></p>
+</section>

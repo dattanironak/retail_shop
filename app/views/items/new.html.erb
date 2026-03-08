@@ -1,0 +1,31 @@
+<section class="card">
+  <h2>Add Item</h2>
+
+  <%= form_with model: @item, url: items_path do |f| %>
+    <label>
+      Item Code
+      <%= f.text_field :code, required: true, placeholder: "e.g. PUL001" %>
+    </label>
+    <label>
+      Item Name
+      <%= f.text_field :name, required: true, placeholder: "e.g. Rice 1kg" %>
+    </label>
+    <label>
+      Price
+      <%= f.number_field :price, step: 0.01, min: 0, required: true, placeholder: "e.g. 85" %>
+    </label>
+    <label>
+      Category
+      <%= f.collection_select :category_id, @categories, :id, :name, { include_blank: "No Category" }, {} %>
+    </label>
+    <p class="muted">Need a new category? <%= link_to "Add category", categories_path %></p>
+    <%= f.submit "Add Item" %>
+  <% end %>
+
+  <% if @item.errors.any? %>
+    <div class="flash error">
+      <strong>Could not save item:</strong>
+      <%= @item.errors.full_messages.join(", ") %>
+    </div>
+  <% end %>
+</section>

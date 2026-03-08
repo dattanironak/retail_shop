@@ -1,0 +1,32 @@
+<section class="card">
+  <h2>Add Stock</h2>
+
+  <% if @items.any? %>
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Current Stock</th>
+          <th>Add Quantity</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @items.each do |item| %>
+          <tr>
+            <td><%= item.name %></td>
+            <td><%= item.stock %></td>
+            <td>
+              <%= form_with url: stocks_path, method: :post do |f| %>
+                <%= hidden_field_tag :item_id, item.id %>
+                <%= number_field_tag :quantity, 1, min: 1, step: 1, required: true %>
+                <%= f.submit "Update" %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="muted">Add items first before updating stock.</p>
+  <% end %>
+</section>

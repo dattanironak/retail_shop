@@ -1,0 +1,42 @@
+<section class="card">
+  <h2>Categories</h2>
+
+  <%= form_with model: @category, url: categories_path do |f| %>
+    <label>
+      Category Name
+      <%= f.text_field :name, required: true, placeholder: "e.g. Beverages" %>
+    </label>
+    <%= f.submit "Add Category" %>
+  <% end %>
+
+  <% if @category.errors.any? %>
+    <div class="flash error">
+      <strong>Could not save category:</strong>
+      <%= @category.errors.full_messages.join(", ") %>
+    </div>
+  <% end %>
+</section>
+
+<section class="card">
+  <h3>All Categories</h3>
+  <% if @categories.any? %>
+    <table>
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Items Count</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @categories.each do |category| %>
+          <tr>
+            <td><%= category.name %></td>
+            <td><%= category.items.count %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="muted">No categories added yet.</p>
+  <% end %>
+</section>
